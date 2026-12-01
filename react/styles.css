@@ -1,0 +1,249 @@
+
+    * {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050814;
+      color: #f8fafc;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+
+    .game-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #gameCanvas:active {
+      cursor: grabbing;
+    }
+
+    .bottom-action-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      padding: 8px 12px calc(14px + env(safe-area-inset-bottom, 8px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .bottom-action-dock > * {
+      pointer-events: auto;
+    }
+
+    .bottom-nav-bar {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 22px;
+      padding: 6px 8px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+    }
+
+    .nav-item-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      border-radius: 14px;
+      color: #94a3b8;
+      transition: color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+      cursor: pointer;
+    }
+
+    .nav-item-btn:hover {
+      color: #f8fafc;
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    .nav-item-btn:active {
+      transform: scale(0.96);
+    }
+
+    .nav-center-plus {
+      width: 56px;
+      height: 56px;
+      margin-top: -18px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #050814;
+      border: 3px solid rgba(15, 23, 42, 0.9);
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.45), 0 0 0 1px rgba(186, 230, 253, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+
+    .nav-center-plus:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(56, 189, 248, 0.55), 0 0 0 1px rgba(186, 230, 253, 0.5);
+    }
+
+    .nav-center-plus:active {
+      transform: scale(0.94);
+    }
+
+
+    .rpg-btn {
+      border-radius: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-transform: none;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .rpg-btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .rpg-btn-cyan {
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .rpg-btn-cyan:hover {
+      background: rgba(19, 34, 56, 0.84);
+    }
+
+    .rpg-btn-emerald {
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      border: 1px solid rgba(16, 185, 129, 0.65);
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .rpg-btn-emerald:hover {
+      background: rgba(16, 36, 34, 0.84);
+    }
+
+    .rpg-btn-amber {
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .rpg-btn-amber:hover {
+      background: rgba(30, 41, 59, 0.84);
+    }
+
+    .rpg-btn-dark {
+      background: rgba(15, 23, 42, 0.72);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 4px 10px rgba(2, 6, 23, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .rpg-btn-dark:hover {
+      background: rgba(30, 41, 59, 0.84);
+      color: #f8fafc;
+    }
+
+    .xp-bar-bg {
+      height: 6px;
+      width: 100%;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+
+    .xp-bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: #38bdf8;
+      transition: width 0.25s ease;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 9999px;
+    }
+
+    @keyframes modalFloatUp {
+      from {
+        opacity: 0;
+        transform: translateY(36px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-float-enter {
+      animation: modalFloatUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes storeProfileIn {
+      from {
+        opacity: 0;
+        transform: translateY(22px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .store-profile-enter {
+      animation: storeProfileIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* Stable mobile interactions: no opacity or scale flashes. */
+    .modal-float-enter, .store-profile-enter { animation: none !important; }
+    .nav-item-btn:active, .nav-center-plus:active, .rpg-btn:active { transform: none; }
+    @media (hover: none) { .nav-center-plus:hover { transform: none; filter: none; } }
+    button { touch-action: manipulation; }
+  
