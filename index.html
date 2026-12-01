@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="levaz-build" content="2026-11-30-r15">
+  <meta name="levaz-build" content="2026-11-30-r16">
   <script>
   (() => {
     const build = document.querySelector('meta[name="levaz-build"]').content;
@@ -2417,5 +2417,6 @@
       };
     })();
   </script>
+<div style="position:fixed;bottom:2px;right:8px;z-index:9999;color:#94a3b8;font:10px sans-serif;pointer-events:none" id="levaz-version"></div><script>document.getElementById('levaz-version').textContent=document.querySelector('meta[name="levaz-build"]').content.split('-').pop().toUpperCase();</script>
 </body>
 </html>
