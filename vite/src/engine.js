@@ -1890,7 +1890,7 @@
         requestAnimationFrame(loop);
       }
 
-      window.addEventListener('DOMContentLoaded', init);
+      if(document.readyState === 'loading') window.addEventListener('DOMContentLoaded', init, {once:true}); else queueMicrotask(init);
       window.addEventListener('resize', () => {
         resize();
         refreshStoresPositions();
