@@ -2,6 +2,39 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <meta name="levaz-build" content="2026-11-30-r11">
+  <script>
+  (() => {
+    const build = document.querySelector('meta[name="levaz-build"]').content;
+    let checking = false, pending = null, last = 0;
+    async function checkVersion() {
+      if (checking || Date.now()-last < 15000 || document.hidden) return;
+      checking = true; last = Date.now();
+      try {
+        const url = new URL(location.href);
+        url.searchParams.set('_check', String(Date.now()));
+        const response = await fetch(url, {cache:'no-store'});
+        if (!response.ok) return;
+        const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+        const next = doc.querySelector('meta[name="levaz-build"]')?.content;
+        if (!next || next === build || next === pending) return;
+        pending = next;
+        const show = () => {
+          if (document.getElementById('levaz-update')) return;
+          const b = document.createElement('button');
+          b.id='levaz-update'; b.textContent='Nova versão disponível · Atualizar';
+          b.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99999;background:#075e54;color:white;border:1px solid #fff;border-radius:10px;padding:10px 14px;font:600 12px sans-serif;box-shadow:0 3px 12px #0004;white-space:nowrap';
+          b.onclick=()=>{const target=new URL(location.href);target.searchParams.delete('_check');target.searchParams.set('v',next);target.searchParams.set('_fresh',String(Date.now()));location.replace(target.href);};
+          document.body.appendChild(b);
+        };
+        if(document.body) show();else document.addEventListener('DOMContentLoaded',show,{once:true});
+      } catch (_) {} finally { checking=false; }
+    }
+    window.addEventListener('pageshow',checkVersion);
+    document.addEventListener('visibilitychange',checkVersion);
+    setInterval(checkVersion,60000);
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rota RPG Engine — Goiânia</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -258,7 +291,7 @@
     @media (hover: none) { .nav-center-plus:hover { transform: none; filter: none; } }
     button { touch-action: manipulation; }
   </style>
-  <meta name="levaz-build" content="2026-11-30-r10">
+
 </head>
 <body class="w-screen h-screen overflow-hidden bg-slate-950">
 
