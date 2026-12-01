@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="levaz-build" content="2026-11-30-r11">
+  <meta name="levaz-build" content="2026-11-30-r12">
   <script>
   (() => {
     const build = document.querySelector('meta[name="levaz-build"]').content;
@@ -2003,11 +2003,13 @@
       function storeChipGeometry(s,w,h) {
         const sx=w/2+(s.worldX-state.camX)*state.zoom, sy=h/2+(s.worldY-state.camY)*state.zoom;
         const selected=state.activeMapChipId===s.id;
-        const width=selected?Math.min(196,w-16):38, height=selected?52:38;
+        const phone=String(s.whatsapp||'').replace(/\D/g,'');
+        const actions=[...(phone.length>=10?['whatsapp']:[]),'like','favorite','rating'];
+        const width=selected?Math.min( actions.length===4?228:196,w-16):38, height=selected?64:38;
         const x=selected?Math.max(8,Math.min(w-width-8,sx-19)):sx-19;
         const y=selected?Math.max(60,Math.min(h-height-82,sy-19)):sy-19;
-        const ax=x+44, aw=(width-50-9)/4;
-        return {sx,sy,x,y,width,height,selected,ax,aw};
+        const ax=x+62, aw=(width-68-3*(actions.length-1))/actions.length;
+        return {sx,sy,x,y,width,height,selected,ax,aw,actions,phone};
       }
       function drawStores(w,h) {
         const stores=[...state.stores.filter(s=>s.id!==state.activeMapChipId),...state.stores.filter(s=>s.id===state.activeMapChipId)];
@@ -2019,18 +2021,19 @@
           ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(x,y,width,height,8); ctx.fill();
           ctx.shadowBlur=0; ctx.shadowOffsetY=0;
           ctx.strokeStyle=s.accent; ctx.lineWidth=2; ctx.stroke();
-          const px=x+4,py=y+4;
-          ctx.save();ctx.beginPath();ctx.roundRect(px,py,30,30,5);ctx.clip();
+          const size=selected?48:30, px=x+4,py=y+(height-size)/2;
+          ctx.save();ctx.beginPath();ctx.roundRect(px,py,size,size,6);ctx.clip();
           const rec=state.markerImages[s.id];
-          if(rec&&rec.loaded&&rec.img.width){const im=rec.img,z=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,px,py,30,30);}
+          if(rec&&rec.loaded&&rec.img.width){const im=rec.img,z=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,px,py,size,size);}
           else {ctx.fillStyle=s.accent;ctx.fillRect(px,py,30,30);}
           ctx.restore();
           if(selected){
-            ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#0f172a';ctx.font='600 11px sans-serif';ctx.fillText(s.name,ax,y+5,width-50);
+            ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#0f172a';ctx.font='600 11px sans-serif';ctx.fillText(s.name,ax,y+8,Math.max(10,width-90));
+            ctx.fillStyle='#64748b';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('×',x+width-13,y+13);
             const rating=(state.storeRatings||{})[s.id];
-            const icons=['☎',state.likedStores[s.id]?'♥':'♡',state.favoriteStores[s.id]?'▣':'▢',rating?String(rating)+'★':'☆'];
-            const colors=['#16a34a','#e11d48','#475569','#d97706'];
-            icons.forEach((icon,i)=>{const bx=ax+i*(aw+3);ctx.fillStyle=i===0?'#dcfce7':'#f1f5f9';ctx.beginPath();ctx.roundRect(bx,y+20,aw,27,5);ctx.fill();ctx.fillStyle=colors[i];ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,bx+aw/2,y+33.5);});
+            const icons={whatsapp:'☎',like:state.likedStores[s.id]?'♥':'♡',favorite:state.favoriteStores[s.id]?'▣':'▢',rating:rating?String(rating)+'★':'☆'};
+            const colors={whatsapp:'#16a34a',like:'#e11d48',favorite:'#475569',rating:'#d97706'};
+            g.actions.forEach((action,i)=>{const bx=ax+i*(aw+3);ctx.fillStyle=action==='whatsapp'?'#dcfce7':'#f1f5f9';ctx.beginPath();ctx.roundRect(bx,y+29,aw,29,5);ctx.fill();ctx.fillStyle=colors[action];ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icons[action],bx+aw/2,y+43.5);});
           }
           ctx.restore();
         }
@@ -2155,12 +2158,14 @@
           if(selected){
             const g=storeChipGeometry(selected,w,h);
             if(cx>=g.x&&cx<=g.x+g.width&&cy>=g.y&&cy<=g.y+g.height){
-              if(cy>=g.y+20&&cx>=g.ax){
+              if(cy<=g.y+27&&cx>=g.x+g.width-27){state.activeMapChipId=null;return;}
+              if(cy>=g.y+29&&cx>=g.ax){
                 const i=Math.floor((cx-g.ax)/(g.aw+3));
-                if(i===0){if(selected.whatsapp)window.open('https://wa.me/'+String(selected.whatsapp).replace(/\D/g,''),'_blank','noopener');else toast('WhatsApp não cadastrado nesta loja');}
-                if(i===1)state.likedStores[selected.id]=!state.likedStores[selected.id];
-                if(i===2)state.favoriteStores[selected.id]=!state.favoriteStores[selected.id];
-                if(i===3)rateMapStore(selected.id);
+                const action=g.actions[i];
+                if(action==='whatsapp')window.open('https://wa.me/'+g.phone,'_blank','noopener');
+                if(action==='like')state.likedStores[selected.id]=!state.likedStores[selected.id];
+                if(action==='favorite')state.favoriteStores[selected.id]=!state.favoriteStores[selected.id];
+                if(action==='rating')rateMapStore(selected.id);
               }else {state.activeMapChipId=null;openSingleStore(selected.id);}
               return;
             }
