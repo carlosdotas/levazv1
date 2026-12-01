@@ -469,8 +469,8 @@
       const GOIANIA_CENTER = CITIES.goiania.coords;
       const TILE_SIZE = 256;
       const MAP_ZOOM = 16;
-      const MIN_ZOOM = 1 / 1024;
-      const MAX_ZOOM = 8;
+      const MIN_ZOOM = 1 / 32768;
+      const MAX_ZOOM = 64;
 
       const VEHICLES = {
         moto: { id: 'moto', name: 'Moto Expressa', desc: 'Rápida nas avenidas de Goiânia', price: 12.9, kind: 'moto' },
@@ -922,7 +922,7 @@
 
       // ---------------- CÂMERA E CONTROLES ----------------
       function pickTileZoom(safeZoom) {
-        return Math.max(6, Math.min(19, Math.round(MAP_ZOOM + Math.log2(Math.max(MIN_ZOOM, safeZoom)))));
+        return Math.max(0, Math.min(19, Math.round(MAP_ZOOM + Math.log2(Math.max(MIN_ZOOM, safeZoom)))));
       }
 
       function warmupTilesAroundAnchor(tz) {
@@ -1797,7 +1797,7 @@
                 }
               }
               // Reuse cached parent tiles while the requested detail loads.
-              for (let d = 1; d <= tz - 6; d++) {
+              for (let d = 1; d <= tz; d++) {
                 const f = Math.pow(2, d);
                 const pz = tz - d;
                 const px = Math.floor(tx / f);
@@ -1822,16 +1822,39 @@
 
         ensureMapBuffer(w, h);
         const bCtx = state.mapBufferCtx;
+        const anchorKey = state.anchorLatLng.join(',');
+        const previous = state.previousMapView;
+        if (!state.previousMapCanvas) state.previousMapCanvas = document.createElement('canvas');
+        const old = state.previousMapCanvas;
+        const canReuse = previous && previous.anchorKey === anchorKey && old.width === w && old.height === h;
         bCtx.clearRect(0, 0, w, h);
-        bCtx.fillStyle = '#050814';
-        bCtx.fillRect(0, 0, w, h);
+
 
         const desiredTz = pickTileZoom(state.zoom);
         // A coarse layer stays underneath detailed tiles; missing tiles never paint over it.
-        drawTileLayer(bCtx, w, h, Math.max(6, desiredTz - 2));
+        // Keep an overview available even during fast changes of scale.
+        const overview = Math.max(0, desiredTz - 4);
+        drawTileLayer(bCtx, w, h, overview);
+        drawTileLayer(bCtx, w, h, Math.max(0, desiredTz - 2));
+        if (canReuse) {
+          const ratio = state.zoom / previous.zoom;
+          if (ratio >= 0.5 && ratio <= 2) {
+            const x = w / 2 + (previous.x - state.camX) * state.zoom - w * ratio / 2;
+            const y = h / 2 + (previous.y - state.camY) * state.zoom - h * ratio / 2;
+            bCtx.drawImage(old, x, y, w * ratio, h * ratio);
+          }
+        }
         drawTileLayer(bCtx, w, h, desiredTz);
+        // Save only the map, never markers or UI.
+        if (old.width !== w || old.height !== h) { old.width = w; old.height = h; }
+        const oldCtx = old.getContext('2d');
+        oldCtx.clearRect(0, 0, w, h);
+        oldCtx.drawImage(state.mapBufferCanvas, 0, 0);
+        state.previousMapView = { anchorKey, x: state.camX, y: state.camY, zoom: state.zoom };
         state.activeTileZoom = desiredTz;
 
+        ctx.fillStyle = '#050814';
+        ctx.fillRect(0, 0, w, h);
         ctx.drawImage(state.mapBufferCanvas, 0, 0, w, h);
         state.hasMapBuffer = true;
       }
@@ -2164,7 +2187,8 @@
         state.pulse += 0.06;
         state.camX += (state.targetCamX - state.camX) * 0.16;
         state.camY += (state.targetCamY - state.camY) * 0.16;
-        state.zoom += (state.targetZoom - state.zoom) * 0.16;
+        state.zoom *= Math.pow(state.targetZoom / state.zoom, 0.24);
+        if (Math.abs(Math.log(state.targetZoom / state.zoom)) < 0.001) state.zoom = state.targetZoom;
 
         detectNearestCity();
         renderScene();
