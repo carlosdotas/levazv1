@@ -258,7 +258,7 @@
     @media (hover: none) { .nav-center-plus:hover { transform: none; filter: none; } }
     button { touch-action: manipulation; }
   </style>
-  <meta name="levaz-build" content="2026-11-30-r9">
+  <meta name="levaz-build" content="2026-11-30-r10">
 </head>
 <body class="w-screen h-screen overflow-hidden bg-slate-950">
 
@@ -1970,10 +1970,10 @@
       function storeChipGeometry(s,w,h) {
         const sx=w/2+(s.worldX-state.camX)*state.zoom, sy=h/2+(s.worldY-state.camY)*state.zoom;
         const selected=state.activeMapChipId===s.id;
-        const width=selected?Math.min(250,w-16):52, height=selected?78:52;
-        const x=selected?Math.max(8,Math.min(w-width-8,sx-26)):sx-26;
-        const y=selected?Math.max(60,Math.min(h-height-82,sy-26)):sy-26;
-        const ax=x+60, aw=(width-68-12)/4;
+        const width=selected?Math.min(196,w-16):38, height=selected?52:38;
+        const x=selected?Math.max(8,Math.min(w-width-8,sx-19)):sx-19;
+        const y=selected?Math.max(60,Math.min(h-height-82,sy-19)):sy-19;
+        const ax=x+44, aw=(width-50-9)/4;
         return {sx,sy,x,y,width,height,selected,ax,aw};
       }
       function drawStores(w,h) {
@@ -1983,22 +1983,21 @@
           if(g.sx < -60 || g.sx>w+60 || g.sy < -60 || g.sy>h+60) continue;
           ctx.save();
           ctx.shadowColor='rgba(0,0,0,.28)'; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
-          ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(x,y,width,height,10); ctx.fill();
+          ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(x,y,width,height,8); ctx.fill();
           ctx.shadowBlur=0; ctx.shadowOffsetY=0;
           ctx.strokeStyle=s.accent; ctx.lineWidth=2; ctx.stroke();
-          const px=x+5,py=y+5;
-          ctx.save();ctx.beginPath();ctx.roundRect(px,py,42,42,7);ctx.clip();
+          const px=x+4,py=y+4;
+          ctx.save();ctx.beginPath();ctx.roundRect(px,py,30,30,5);ctx.clip();
           const rec=state.markerImages[s.id];
-          if(rec&&rec.loaded&&rec.img.width){const im=rec.img,z=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,px,py,42,42);}
-          else {ctx.fillStyle=s.accent;ctx.fillRect(px,py,42,42);}
+          if(rec&&rec.loaded&&rec.img.width){const im=rec.img,z=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,px,py,30,30);}
+          else {ctx.fillStyle=s.accent;ctx.fillRect(px,py,30,30);}
           ctx.restore();
           if(selected){
-            ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#0f172a';ctx.font='bold 12px sans-serif';ctx.fillText(s.name,ax,y+8,width-68);
-            ctx.fillStyle='#64748b';ctx.font='11px sans-serif';ctx.fillText(s.tag,ax,y+24,width-68);
+            ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#0f172a';ctx.font='600 11px sans-serif';ctx.fillText(s.name,ax,y+5,width-50);
             const rating=(state.storeRatings||{})[s.id];
             const icons=['☎',state.likedStores[s.id]?'♥':'♡',state.favoriteStores[s.id]?'▣':'▢',rating?String(rating)+'★':'☆'];
             const colors=['#16a34a','#e11d48','#475569','#d97706'];
-            icons.forEach((icon,i)=>{const bx=ax+i*(aw+4);ctx.fillStyle=i===0?'#dcfce7':'#f1f5f9';ctx.beginPath();ctx.roundRect(bx,y+43,aw,29,6);ctx.fill();ctx.fillStyle=colors[i];ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,bx+aw/2,y+57);});
+            icons.forEach((icon,i)=>{const bx=ax+i*(aw+3);ctx.fillStyle=i===0?'#dcfce7':'#f1f5f9';ctx.beginPath();ctx.roundRect(bx,y+20,aw,27,5);ctx.fill();ctx.fillStyle=colors[i];ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,bx+aw/2,y+33.5);});
           }
           ctx.restore();
         }
@@ -2123,8 +2122,8 @@
           if(selected){
             const g=storeChipGeometry(selected,w,h);
             if(cx>=g.x&&cx<=g.x+g.width&&cy>=g.y&&cy<=g.y+g.height){
-              if(cy>=g.y+43&&cx>=g.ax){
-                const i=Math.floor((cx-g.ax)/(g.aw+4));
+              if(cy>=g.y+20&&cx>=g.ax){
+                const i=Math.floor((cx-g.ax)/(g.aw+3));
                 if(i===0){if(selected.whatsapp)window.open('https://wa.me/'+String(selected.whatsapp).replace(/\D/g,''),'_blank','noopener');else toast('WhatsApp não cadastrado nesta loja');}
                 if(i===1)state.likedStores[selected.id]=!state.likedStores[selected.id];
                 if(i===2)state.favoriteStores[selected.id]=!state.favoriteStores[selected.id];
