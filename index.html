@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="levaz-build" content="2026-11-30-r13">
+  <meta name="levaz-build" content="2026-11-30-r14">
   <script>
   (() => {
     const build = document.querySelector('meta[name="levaz-build"]').content;
@@ -2040,10 +2040,24 @@
       }
       function rateMapStore(id) {
         const s=state.stores.find(s=>s.id===id);if(!s)return;
-        const value=window.prompt('Avalie '+s.name+' de 1 a 5:',String((state.storeRatings||{})[id]||5));
-        if(value===null)return;
-        const n=Number(value);if(!Number.isInteger(n)||n<1||n>5){toast('Escolha uma nota de 1 a 5');return;}
-        (state.storeRatings ||= {})[id]=n;toast('Avaliação registrada nesta sessão');
+        document.getElementById('store-rating-dialog')?.remove();
+        const dialog=document.createElement('dialog');
+        dialog.id='store-rating-dialog';
+        dialog.style.cssText='width:min(340px,calc(100% - 32px));border:1px solid #e2e8f0;border-radius:20px;padding:22px;background:#fff;color:#0f172a;text-align:center;box-shadow:0 20px 60px #0005';
+        dialog.innerHTML='<style>#store-rating-dialog::backdrop{background:#0f172a88}#store-rating-dialog button:focus-visible{outline:2px solid #059669;outline-offset:2px}</style><div style="display:flex;justify-content:flex-end"><button type="button" data-close aria-label="Fechar" style="font-size:24px;color:#64748b;line-height:1">×</button></div><h2 style="font-size:18px;font-weight:800">Avaliar estabelecimento</h2><p data-name style="font-size:13px;color:#64748b;margin:6px 0 16px"></p><div data-stars style="display:flex;justify-content:center;gap:3px"></div><p data-description style="min-height:22px;font-size:13px;color:#64748b;margin:12px 0"></p><button type="button" data-save style="width:100%;background:#075e54;color:white;border-radius:10px;padding:12px;font-weight:700">Salvar avaliação</button>';
+        dialog.querySelector('[data-name]').textContent=s.name;
+        let rating=(state.storeRatings||{})[id]||0;
+        const stars=dialog.querySelector('[data-stars]'), save=dialog.querySelector('[data-save]');
+        const labels=['Toque nas estrelas','Muito ruim','Ruim','Regular','Muito bom','Excelente'];
+        function paint(){
+          [...stars.children].forEach((button,i)=>{button.style.color=i<rating?'#f59e0b':'#94a3b8';button.textContent=i<rating?'★':'☆';button.setAttribute('aria-pressed',String(i<rating));});
+          dialog.querySelector('[data-description]').textContent=labels[rating];save.disabled=!rating;save.style.opacity=rating?'1':'.45';
+        }
+        for(let i=1;i<=5;i++){const button=document.createElement('button');button.type='button';button.style.cssText='font-size:36px;line-height:1.2;width:48px;min-height:48px';button.setAttribute('aria-label',i+' estrelas');button.onclick=()=>{rating=i;paint();};stars.appendChild(button);}
+        dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+        save.onclick=()=>{if(!rating)return;(state.storeRatings ||= {})[id]=rating;dialog.close();toast('Avaliação registrada nesta sessão');};
+        dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+        document.body.appendChild(dialog);paint();dialog.showModal();
       }
 
       function drawUserMarker(w, h) {
