@@ -469,6 +469,8 @@
       const GOIANIA_CENTER = CITIES.goiania.coords;
       const TILE_SIZE = 256;
       const MAP_ZOOM = 16;
+      const MIN_ZOOM = 1 / 1024;
+      const MAX_ZOOM = 8;
 
       const VEHICLES = {
         moto: { id: 'moto', name: 'Moto Expressa', desc: 'Rápida nas avenidas de Goiânia', price: 12.9, kind: 'moto' },
@@ -920,12 +922,7 @@
 
       // ---------------- CÂMERA E CONTROLES ----------------
       function pickTileZoom(safeZoom) {
-        if (safeZoom >= 0.7) return MAP_ZOOM;
-        if (safeZoom >= 0.35) return 15;
-        if (safeZoom >= 0.18) return 14;
-        if (safeZoom >= 0.09) return 13;
-        if (safeZoom >= 0.045) return 12;
-        return 11;
+        return Math.max(6, Math.min(19, Math.round(MAP_ZOOM + Math.log2(Math.max(MIN_ZOOM, safeZoom)))));
       }
 
       function warmupTilesAroundAnchor(tz) {
@@ -941,20 +938,11 @@
       }
 
       function scheduleTileZoomUpdate() {
-        clearTimeout(state.zoomSettleTimer);
-        const targetTz = pickTileZoom(Math.max(0.025, state.targetZoom));
-        warmupTilesAroundAnchor(targetTz);
-
-        state.zoomSettleTimer = setTimeout(() => {
-          const settledTz = pickTileZoom(Math.max(0.025, state.zoom));
-          warmupTilesAroundAnchor(settledTz);
-          state.activeTileZoom = settledTz;
-        }, 180);
+        state.activeTileZoom = pickTileZoom(state.zoom);
       }
 
       function zoom(delta) {
-        const step = delta * (state.targetZoom < 0.25 ? 0.35 : 1);
-        state.targetZoom = Math.max(0.25, Math.min(2.2, state.targetZoom + step));
+        state.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, state.targetZoom * Math.pow(2, delta * 2.5)));
         scheduleTileZoomUpdate();
       }
 
@@ -1768,9 +1756,7 @@
       function drawTileLayer(targetCtx, w, h, tz) {
         const scaleFactor = Math.pow(2, MAP_ZOOM - tz);
         const worldTilePx = TILE_SIZE * scaleFactor;
-        const effectiveScale = state.zoom / scaleFactor;
 
-        if (effectiveScale <= 0.01) return;
 
         const cLat = (state.anchorLatLng[0] * Math.PI) / 180;
         const cTileX = ((state.anchorLatLng[1] + 180) / 360) * Math.pow(2, tz);
@@ -1801,12 +1787,28 @@
             if (tile && tile.loaded) {
               targetCtx.drawImage(tile.img, sx, sy, sw, sh);
             } else {
-              // Fundo de mapa em grade caso o tile ainda esteja carregando ou bloqueado
-              targetCtx.fillStyle = '#070d1d';
-              targetCtx.fillRect(sx, sy, sw, sh);
-              targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
-              targetCtx.lineWidth = 1;
-              targetCtx.strokeRect(sx, sy, sw, sh);
+              // Reuse cached children when zooming out.
+              if (tz < 19) {
+                const n = Math.pow(2, tz + 1);
+                for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+                  const cx = ((tx * 2 + dx) % n + n) % n;
+                  const child = state.tiles[`${tz + 1}_${cx}_${ty * 2 + dy}`];
+                  if (child && child.loaded) targetCtx.drawImage(child.img, sx + dx * sw / 2, sy + dy * sh / 2, sw / 2, sh / 2);
+                }
+              }
+              // Reuse cached parent tiles while the requested detail loads.
+              for (let d = 1; d <= tz - 6; d++) {
+                const f = Math.pow(2, d);
+                const pz = tz - d;
+                const px = Math.floor(tx / f);
+                const py = Math.floor(ty / f);
+                const n = Math.pow(2, pz);
+                const parent = state.tiles[`${pz}_${((px % n) + n) % n}_${py}`];
+                if (!parent || !parent.loaded) continue;
+                const crop = TILE_SIZE / f;
+                targetCtx.drawImage(parent.img, (tx - px * f) * crop, (ty - py * f) * crop, crop, crop, sx, sy, sw, sh);
+                break;
+              }
             }
           }
         }
@@ -1824,12 +1826,11 @@
         bCtx.fillStyle = '#050814';
         bCtx.fillRect(0, 0, w, h);
 
-        drawTileLayer(bCtx, w, h, state.activeTileZoom);
-
-        const desiredTz = pickTileZoom(Math.max(0.025, state.zoom));
-        if (desiredTz !== state.activeTileZoom) {
-          drawTileLayer(bCtx, w, h, desiredTz);
-        }
+        const desiredTz = pickTileZoom(state.zoom);
+        // A coarse layer stays underneath detailed tiles; missing tiles never paint over it.
+        drawTileLayer(bCtx, w, h, Math.max(6, desiredTz - 2));
+        drawTileLayer(bCtx, w, h, desiredTz);
+        state.activeTileZoom = desiredTz;
 
         ctx.drawImage(state.mapBufferCanvas, 0, 0, w, h);
         state.hasMapBuffer = true;
@@ -2325,7 +2326,7 @@
               const dy = e.touches[0].clientY - e.touches[1].clientY;
               const dist = Math.hypot(dx, dy);
               const factor = dist / state.pinchStartDist;
-              state.targetZoom = Math.max(0.25, Math.min(2.2, state.pinchStartZoom * factor));
+              state.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, state.pinchStartZoom * factor));
               scheduleTileZoomUpdate();
             }
           },
