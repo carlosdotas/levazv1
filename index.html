@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="levaz-build" content="2026-11-30-r14">
+  <meta name="levaz-build" content="2026-11-30-r15">
   <script>
   (() => {
     const build = document.querySelector('meta[name="levaz-build"]').content;
@@ -2007,7 +2007,7 @@
         const actions=[...(phone.length>=10?['whatsapp']:[]),'like','favorite','rating'];
         const width=selected?Math.min( actions.length===4?228:196,w-16):38, height=selected?64:38;
         const x=selected?Math.max(8,Math.min(w-width-8,sx-19)):sx-19;
-        const y=selected?Math.max(60,Math.min(h-height-82,sy-19)):sy-19;
+        const y=sy-height-8;
         const ax=x+62, aw=(width-68-3*(actions.length-1))/actions.length;
         return {sx,sy,x,y,width,height,selected,ax,aw,actions,phone};
       }
@@ -2017,6 +2017,15 @@
           const g=storeChipGeometry(s,w,h), {x,y,width,height,selected,ax,aw}=g;
           if(g.sx < -60 || g.sx>w+60 || g.sy < -60 || g.sy>h+60) continue;
           ctx.save();
+          // Ground shadow stays at the exact geographic anchor.
+          ctx.fillStyle='rgba(15,23,42,.20)';
+          ctx.beginPath();ctx.ellipse(g.sx,g.sy+2,11,3.5,0,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='rgba(15,23,42,.12)';
+          ctx.beginPath();ctx.ellipse(g.sx,g.sy+2,15,5,0,0,Math.PI*2);ctx.fill();
+          // Small pointer connects the avatar base to the map coordinate.
+          const foot=Math.max(x+9,Math.min(x+width-9,x+(selected?32:19)));
+          ctx.fillStyle='#fff';ctx.strokeStyle=s.accent;ctx.lineWidth=1.5;ctx.lineJoin='round';
+          ctx.beginPath();ctx.moveTo(foot-7,y+height-1);ctx.lineTo(g.sx,g.sy);ctx.lineTo(foot+7,y+height-1);ctx.closePath();ctx.fill();ctx.stroke();
           ctx.shadowColor='rgba(0,0,0,.28)'; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
           ctx.fillStyle='#fff'; ctx.beginPath(); ctx.roundRect(x,y,width,height,8); ctx.fill();
           ctx.shadowBlur=0; ctx.shadowOffsetY=0;
@@ -2025,7 +2034,7 @@
           ctx.save();ctx.beginPath();ctx.roundRect(px,py,size,size,6);ctx.clip();
           const rec=state.markerImages[s.id];
           if(rec&&rec.loaded&&rec.img.width){const im=rec.img,z=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,px,py,size,size);}
-          else {ctx.fillStyle=s.accent;ctx.fillRect(px,py,30,30);}
+          else {ctx.fillStyle=s.accent;ctx.fillRect(px,py,size,size);}
           ctx.restore();
           if(selected){
             ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#0f172a';ctx.font='600 11px sans-serif';ctx.fillText(s.name,ax,y+8,Math.max(10,width-90));
