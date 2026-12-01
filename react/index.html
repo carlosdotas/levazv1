@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="levaz-build" content="2026-11-30-react2">
+  <script>
+  (() => {
+    const build = document.querySelector('meta[name="levaz-build"]').content;
+    let checking = false, pending = null, last = 0;
+    async function checkVersion() {
+      if (checking || Date.now()-last < 15000 || document.hidden) return;
+      checking = true; last = Date.now();
+      try {
+        const url = new URL(location.href);
+        url.searchParams.set('_check', String(Date.now()));
+        const response = await fetch(url, {cache:'no-store'});
+        if (!response.ok) return;
+        const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+        const next = doc.querySelector('meta[name="levaz-build"]')?.content;
+        if (!next || next === build || next === pending) return;
+        pending = next;
+        const show = () => {
+          if (document.getElementById('levaz-update')) return;
+          const b = document.createElement('button');
+          b.id='levaz-update'; b.textContent='Nova versão disponível · Atualizar';
+          b.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99999;background:#075e54;color:white;border:1px solid #fff;border-radius:10px;padding:10px 14px;font:600 12px sans-serif;box-shadow:0 3px 12px #0004;white-space:nowrap';
+          b.onclick=()=>{const target=new URL(location.href);target.searchParams.delete('_check');target.searchParams.set('v',next);target.searchParams.set('_fresh',String(Date.now()));location.replace(target.href);};
+          document.body.appendChild(b);
+        };
+        if(document.body) show();else document.addEventListener('DOMContentLoaded',show,{once:true});
+      } catch (_) {} finally { checking=false; }
+    }
+    window.addEventListener('pageshow',checkVersion);
+    document.addEventListener('visibilitychange',checkVersion);
+    setInterval(checkVersion,60000);
+  })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rota RPG Engine — Goiânia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Estilos internos: manter a aplicação em um único HTML. -->
+  <link rel="stylesheet" href="./styles.css">
+
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+</head>
+<body class="w-screen h-screen overflow-hidden bg-slate-950">
+
+  <div class="game-viewport">
+    <!-- HUD SUPERIOR (BARRA DE APLICATIVO) -->
+    <header class="fixed top-0 left-0 right-0 z-30 bg-slate-950/70 backdrop-blur-md border-b border-slate-400/20 px-3.5 py-2 flex items-center justify-between gap-2.5 shadow-sm">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1 max-w-[245px]">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-sky-300 tracking-tight">Nv. <span id="hudLevel" class="text-white">4</span></span>
+            <span class="inline-flex items-center gap-1 font-bold text-amber-300">
+              <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5"/></svg>
+              <span id="hudCoins">240</span>
+            </span>
+            <span class="font-semibold text-emerald-300 tabular-nums"><span id="hudXp">65</span>% <span class="text-slate-400 font-medium">XP</span></span>
+          </div>
+          <div class="xp-bar-bg mt-1">
+            <div id="hudXpBar" class="xp-bar-fill" style="width: 65%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="RotaApp.recenterGoiania()" title="Trocar ou centralizar cidade" class="rpg-btn rpg-btn-amber px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+        <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.35-6-10a6 6 0 1 1 12 0c0 4.65-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>
+        <span id="hudCityLabel" class="text-slate-100">Goiânia</span>
+      </button>
+    </header>
+
+    <!-- CONTROLES LATERAIS -->
+    <aside class="fixed right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none">
+      <button type="button" onclick="RotaApp.zoom(0.18)" title="Aproximar zoom" aria-label="Aproximar zoom" class="rpg-btn rpg-btn-dark pointer-events-auto w-10 h-10 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button type="button" onclick="RotaApp.focusUser()" title="Aproximar na localização" aria-label="Aproximar na localização" class="rpg-btn rpg-btn-cyan pointer-events-auto w-10 h-10 flex items-center justify-center">
+        <svg class="w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      </button>
+      <button type="button" onclick="RotaApp.zoom(-0.18)" title="Afastar zoom" aria-label="Afastar zoom" class="rpg-btn rpg-btn-dark pointer-events-auto w-10 h-10 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
+      </button>
+      <button type="button" onclick="RotaApp.locateUser()" title="Mostrar onde estou" aria-label="Mostrar onde estou" class="rpg-btn rpg-btn-emerald pointer-events-auto w-10 h-10 flex items-center justify-center">
+        <svg class="w-4 h-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1"/></svg>
+      </button>
+    </aside>
+
+    <!-- NOTIFICAÇÃO FLUTUANTE -->
+    <div id="gameToast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 bg-slate-950/75 backdrop-blur-md border border-slate-400/25 text-slate-100 text-[13px] font-semibold px-4 py-2 rounded-full shadow-lg pointer-events-none whitespace-nowrap"></div>
+
+    <!-- CANVAS DA ENGINE -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- DOCK INFERIOR -->
+    <div class="bottom-action-dock">
+      <div id="activeQuestBadge" class="hidden bg-slate-950/75 backdrop-blur-md border border-slate-400/25 text-slate-100 text-xs font-semibold px-3.5 py-1.5 rounded-full shadow"></div>
+      <nav aria-label="Navegação inferior" class="bottom-nav-bar">
+        <button type="button" onclick="RotaApp.goHome()" title="Início" aria-label="Início" class="nav-item-btn">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+        </button>
+
+        <button type="button" onclick="RotaApp.openOrdersList()" title="Pedidos" aria-label="Pedidos" class="nav-item-btn">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        </button>
+
+        <button type="button" onclick="RotaApp.openDeliveryFlow()" title="Novo pedido" aria-label="Nova coleta ou entrega" class="flex items-center justify-center group">
+          <span class="nav-center-plus relative">
+            <svg class="w-6 h-6 transition-transform duration-200 group-hover:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-slate-950 border border-sky-400/60 text-sky-300 flex items-center justify-center shadow">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+            </span>
+          </span>
+        </button>
+
+        <button type="button" onclick="RotaApp.openStoresList()" title="Lojas" aria-label="Lojas" class="nav-item-btn">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
+        </button>
+
+        <button type="button" onclick="RotaApp.openProfile()" title="Perfil" aria-label="Perfil" class="nav-item-btn">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- MODAL REUTILIZÁVEL COM GESTO DE ARRASTAR PARA BAIXO -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end justify-center p-2 pb-[calc(10px+env(safe-area-inset-bottom,6px))]">
+    <div id="modalBox" class="w-full max-w-md bg-slate-900/88 backdrop-blur-xl border border-slate-400/25 rounded-3xl max-h-[82dvh] flex flex-col overflow-hidden shadow-2xl transition-transform duration-150">
+      <div id="modalHandle" class="pt-2.5 pb-1 flex justify-center cursor-grab active:cursor-grabbing touch-none shrink-0">
+        <span class="w-11 h-1.5 rounded-full bg-slate-600"></span>
+      </div>
+      <div class="px-4 pb-3 pt-1 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="modalEmoji" class="text-slate-300 shrink-0"></span>
+          <h2 id="modalHeading" class="text-[15px] font-bold text-white truncate">Janela</h2>
+        </div>
+        <button type="button" onclick="RotaApp.closeModal()" aria-label="Fechar janela" class="rpg-btn rpg-btn-dark px-2.5 py-1.5 text-xs shrink-0 inline-flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalContent" class="px-4 pb-4 overflow-y-auto custom-scroll space-y-3 flex-1"></div>
+      <div id="modalBottom" class="hidden px-4 py-3 bg-slate-950/70 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- TELA CHEIA DE PERFIL DA LOJA (PADRONIZADA ESTILO LOJA) -->
+  <section id="storeProfileOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex flex-col overflow-hidden">
+    <header class="sticky top-0 z-20 bg-slate-950/85 backdrop-blur-md border-b border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" onclick="RotaApp.closeStoreProfile()" aria-label="Voltar ao mapa" class="rpg-btn rpg-btn-dark w-9 h-9 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <img id="storeProfileTopAvatar" src="https://placehold.co/96x96/1e293b/f8fafc?text=Loja" alt="Avatar da loja" onerror="this.onerror=null;this.src='https://placehold.co/96x96/1e293b/f8fafc?text=Loja';" class="w-8 h-8 rounded-lg object-cover border border-slate-700 bg-slate-900 shrink-0" />
+        <div class="min-w-0">
+          <h2 id="storeProfileTopName" class="text-sm font-bold text-white truncate">Loja</h2>
+          <p id="storeProfileTopHandle" class="text-[11px] text-slate-400 truncate">Vitrine oficial</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="storeProfileLikeTopBtn" title="Curtir loja" aria-label="Curtir loja" class="rpg-btn rpg-btn-dark w-9 h-9 flex items-center justify-center"></button>
+        <button type="button" id="storeProfileFavTopBtn" title="Favoritar loja" aria-label="Favoritar loja" class="rpg-btn rpg-btn-dark w-9 h-9 flex items-center justify-center"></button>
+        <button type="button" onclick="RotaApp.closeStoreProfile()" aria-label="Fechar perfil da loja" class="rpg-btn rpg-btn-dark px-2.5 py-1.5 text-xs inline-flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="storeProfileScroll" class="flex-1 overflow-y-auto custom-scroll pb-24">
+      <div class="max-w-xl mx-auto">
+        <!-- Vitrine da loja: banner, logo quadradinha e informações essenciais -->
+        <div class="relative">
+          <div id="storeProfileBanner" class="h-24 w-full bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 border-b border-slate-800"></div>
+          <div class="px-4 -mt-9 flex items-end justify-between gap-3">
+            <img id="storeProfileAvatar" src="https://placehold.co/180x180/1e293b/f8fafc?text=Loja" alt="Logo da loja" onerror="this.onerror=null;this.src='https://placehold.co/180x180/1e293b/f8fafc?text=Loja';" class="w-[72px] h-[72px] rounded-xl object-cover border-[3px] border-slate-950 shadow-lg bg-slate-900 shrink-0" />
+            <div class="flex items-center gap-1.5 pb-1 flex-wrap justify-end">
+              <span id="storeProfileStatusPill" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">Aberto agora</span>
+              <span id="storeProfileDistrictPill" class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800/90 text-slate-200 border border-slate-700">Setor Oeste</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Identidade comercial padronizada -->
+        <div class="px-4 pt-2.5 pb-3.5 border-b border-slate-800 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h1 id="storeProfileTitle" class="text-[17px] font-extrabold text-white tracking-tight truncate">Nome da Loja</h1>
+              <span class="text-xs font-bold text-amber-300 shrink-0">4.9 ★</span>
+            </div>
+            <p id="storeProfileMeta" class="text-xs font-medium text-sky-300 mt-0.5 truncate">Categoria • Responsável</p>
+          </div>
+
+          <p id="storeProfileBio" class="text-xs text-slate-300 leading-relaxed"></p>
+
+          <!-- Faixa padrão de atendimento e entrega -->
+          <div class="grid grid-cols-3 gap-2 pt-0.5">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-2">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400">Entrega</p>
+              <p class="text-xs font-bold text-emerald-400 mt-0.5">15–25 min</p>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-2">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400">Taxa base</p>
+              <p class="text-xs font-bold text-white mt-0.5">R$ 6,00</p>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-2">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400">Catálogo</p>
+              <p id="storeProfileProductsCount" class="text-xs font-bold text-sky-300 mt-0.5">0 itens</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catálogo de produtos estilo loja -->
+        <div class="px-4 pt-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Catálogo da Loja</h3>
+            <span id="storeProfileSelectedCount" class="text-[11px] font-semibold text-sky-300">0 no pedido</span>
+          </div>
+          <div id="storeProfileProductsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra fixa inferior de resumo e ação da loja -->
+    <div id="storeProfileBottomBar" class="fixed bottom-0 left-0 right-0 z-20 bg-slate-950/90 backdrop-blur-xl border-t border-slate-800 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom,6px))]">
+      <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+        <div>
+          <p id="storeProfileCartSummary" class="text-[11px] text-slate-400">0 item(ns) selecionado(s)</p>
+          <p id="storeProfileCartTotal" class="text-sm font-extrabold text-emerald-400">R$ 0,00</p>
+        </div>
+        <button type="button" id="storeProfileOrderBtn" class="rpg-btn rpg-btn-emerald px-4 py-2.5 text-[13px]">
+          Pedir e Traçar Rota
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script src="./components/Rating.js"></script>
+<script src="./app.js"></script>
+<div style="position:fixed;bottom:2px;right:8px;z-index:9999;color:#94a3b8;font:10px sans-serif;pointer-events:none" id="levaz-version"></div><script>document.getElementById('levaz-version').textContent=document.querySelector('meta[name="levaz-build"]').content.split('-').pop().toUpperCase();</script>
+</body>
+</html>
