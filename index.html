@@ -258,7 +258,7 @@
     @media (hover: none) { .nav-center-plus:hover { transform: none; filter: none; } }
     button { touch-action: manipulation; }
   </style>
-  <meta name="levaz-build" content="2026-11-30-r6">
+  <meta name="levaz-build" content="2026-11-30-r7">
 </head>
 <body class="w-screen h-screen overflow-hidden bg-slate-950">
 
@@ -1984,8 +1984,8 @@
 
           if (sx < -margin || sx > w + margin || sy < -margin || sy > h + margin) return;
 
-          const scale = Math.max(0.8, Math.min(1.16, Math.sqrt(state.zoom)));
-          const avatarR = 20 * scale;
+          const scale = 1;
+          const avatarR = 23 * scale;
           const isSelected = state.activeMapChipId === s.id;
           const exp = isSelected ? state.mapChipExpand : 0;
 
@@ -2170,21 +2170,27 @@
               ctx.restore();
             }
           } else {
-            // Compact map pin, with the tip at the exact geographic position.
-            const r = 13 * scale;
-            const y = sy - r - 5;
-            ctx.shadowColor = 'rgba(15,23,42,0.28)';
-            ctx.shadowBlur = 6;
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.lineTo(sx - r * 0.72, y + r * 0.55);
-            ctx.arc(sx, y, r + 2, Math.PI * 0.75, Math.PI * 0.25);
-            ctx.closePath(); ctx.fill();
-            ctx.shadowBlur = 0;
-            drawCircularPhoto(s.id, sx, y, r - 1, s.accent);
-            ctx.strokeStyle = s.accent; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(sx, y, r, 0, Math.PI * 2); ctx.stroke();
+            const r = 22;
+            const y = sy - r - 9;
+            ctx.shadowColor = 'rgba(15,23,42,0.35)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 3;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.moveTo(sx - 9, sy - 12); ctx.lineTo(sx, sy); ctx.lineTo(sx + 9, sy - 12); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(sx - r - 3, y - r - 3, 2*r+6, 2*r+6, 15); ctx.fill();
+            ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            ctx.strokeStyle = s.accent; ctx.lineWidth = 2;
+            ctx.stroke();
+            drawCircularPhoto(s.id, sx, y, r - 2, s.accent);
+            if (state.zoom >= 0.65) {
+              ctx.font = '600 11px sans-serif';
+              const label = s.name;
+              const width = Math.min(160, ctx.measureText(label).width + 18);
+              ctx.fillStyle = '#fff';
+              ctx.beginPath(); ctx.roundRect(sx - width/2, sy + 5, width, 22, 9); ctx.fill();
+              ctx.fillStyle = '#334155'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(label, sx, sy + 16, width - 12);
+            }
           }
 
           ctx.restore();
@@ -2303,8 +2309,8 @@
           if (state.activeMapChipId) {
             const activeStore = state.stores.find((st) => st.id === state.activeMapChipId);
             if (activeStore) {
-              const scale = Math.max(0.8, Math.min(1.16, Math.sqrt(state.zoom)));
-              const avatarR = 20 * scale;
+              const scale = 1;
+              const avatarR = 23 * scale;
               const sx = w * 0.5 + (activeStore.worldX - state.camX) * state.zoom;
               const sy = h * 0.5 + (activeStore.worldY - state.camY) * state.zoom;
               const chipHeight = (avatarR * 2 + 8) + 28 * scale;
@@ -2366,7 +2372,7 @@
             const sx = w * 0.5 + (s.worldX - state.camX) * state.zoom;
             const sy = h * 0.5 + (s.worldY - state.camY) * state.zoom;
             const r = s.radius * Math.max(0.75, Math.min(1.15, Math.sqrt(state.zoom))) + 10;
-            if (Math.hypot(cx - sx, cy - (sy - 14)) <= r) {
+            if (Math.hypot(cx - sx, cy - (sy - 31)) <= 30 || (Math.abs(cx - sx) <= 65 && cy >= sy && cy <= sy + 27 && state.zoom >= 0.65)) {
               state.activeMapChipId = state.activeMapChipId === s.id ? null : s.id;
               return;
             }
