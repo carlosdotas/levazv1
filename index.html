@@ -258,7 +258,7 @@
     @media (hover: none) { .nav-center-plus:hover { transform: none; filter: none; } }
     button { touch-action: manipulation; }
   </style>
-  <meta name="levaz-build" content="2026-11-30-r5">
+  <meta name="levaz-build" content="2026-11-30-r6">
 </head>
 <body class="w-screen h-screen overflow-hidden bg-slate-950">
 
@@ -1364,6 +1364,7 @@
               const coords = [pos.coords.latitude, pos.coords.longitude];
               state.userLatLng = coords;
               state.hasRealLocation = true;
+                state.gpsAccuracy = pos.coords.accuracy;
               state.flow.originLatLng = [...coords];
               setAnchor(coords, 'Localização atualizada');
               state.targetZoom = 1.15;
@@ -1931,6 +1932,21 @@
         ctx.restore();
       }
 
+      function drawRouteEndpoints(w, h) {
+        if (!state.routePoints || state.routePoints.length < 2) return;
+        const endpoints = [state.routePoints[0], state.routePoints[state.routePoints.length - 1]];
+        endpoints.forEach((ll, i) => {
+          const p = latLngToWorld(ll);
+          const x = w / 2 + (p.x - state.camX) * state.zoom;
+          const y = h / 2 + (p.y - state.camY) * state.zoom;
+          ctx.save(); ctx.fillStyle = i ? '#ea580c' : '#16a34a';
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(i ? 'B' : 'A', x, y); ctx.restore();
+        });
+      }
+
       function drawCircularPhoto(photoKey, sx, sy, radius, fallbackColor) {
         const rec = state.markerImages[photoKey];
         ctx.save();
@@ -2154,21 +2170,21 @@
               ctx.restore();
             }
           } else {
-            // Sombra suave sob o marcador redondo
-            ctx.fillStyle = 'rgba(2, 6, 23, 0.48)';
+            // Compact map pin, with the tip at the exact geographic position.
+            const r = 13 * scale;
+            const y = sy - r - 5;
+            ctx.shadowColor = 'rgba(15,23,42,0.28)';
+            ctx.shadowBlur = 6;
+            ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(sx, sy + 3 * scale, avatarR + 1, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Avatar redondo da loja
-            drawCircularPhoto(s.id, sx, sy, avatarR - 1.5 * scale, '#1e293b');
-
-            // Borda circular colorida de identificação da loja
-            ctx.strokeStyle = s.accent;
-            ctx.lineWidth = 2.6 * scale;
-            ctx.beginPath();
-            ctx.arc(sx, sy, avatarR, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - r * 0.72, y + r * 0.55);
+            ctx.arc(sx, y, r + 2, Math.PI * 0.75, Math.PI * 0.25);
+            ctx.closePath(); ctx.fill();
+            ctx.shadowBlur = 0;
+            drawCircularPhoto(s.id, sx, y, r - 1, s.accent);
+            ctx.strokeStyle = s.accent; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(sx, y, r, 0, Math.PI * 2); ctx.stroke();
           }
 
           ctx.restore();
@@ -2179,23 +2195,30 @@
         const pt = latLngToWorld(state.userLatLng);
         const sx = w * 0.5 + (pt.x - state.camX) * state.zoom;
         const sy = h * 0.5 + (pt.y - state.camY) * state.zoom;
-
+        if (sx < -50 || sy < -50 || sx > w + 50 || sy > h + 50) return;
+        const real = state.hasRealLocation;
+        const color = real ? '#2563eb' : '#64748b';
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const phase = reduced ? 0.3 : (performance.now() % 2200) / 2200;
         ctx.save();
-        const pulseR = 22 + Math.sin(state.pulse) * 6;
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(sx, sy, pulseR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        const avatarR = 17;
-        drawCircularPhoto('user_avatar', sx, sy, avatarR - 1.5, '#064e3b');
-
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(sx, sy, avatarR, 0, Math.PI * 2);
-        ctx.stroke();
+        if (real) {
+          const accuracy = Math.min(100, Math.max(18, (state.gpsAccuracy || 0) * Math.pow(2, MAP_ZOOM) * TILE_SIZE / (40075016.686 * Math.cos(state.userLatLng[0] * Math.PI / 180)) * state.zoom));
+          ctx.fillStyle = 'rgba(37,99,235,0.09)';
+          ctx.beginPath(); ctx.arc(sx, sy, accuracy, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.32 * (1 - phase);
+          ctx.strokeStyle = color; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx, sy, 12 + phase * 24, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.shadowColor = 'rgba(15,23,42,0.35)'; ctx.shadowBlur = 7;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+        const label = real ? 'Você está aqui' : 'Localização de referência';
+        ctx.font = '600 11px sans-serif';
+        const tw = ctx.measureText(label).width + 16;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - tw / 2, sy + 18, tw, 22, 11); ctx.fill();
+        ctx.fillStyle = '#334155'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, sx, sy + 29);
         ctx.restore();
       }
 
@@ -2226,6 +2249,7 @@
         const h = window.innerHeight;
         drawMap(w, h);
         drawRoute(w, h);
+        drawRouteEndpoints(w, h);
         drawUserMarker(w, h);
         drawStores(w, h);
         drawParticles(w, h);
@@ -2342,7 +2366,7 @@
             const sx = w * 0.5 + (s.worldX - state.camX) * state.zoom;
             const sy = h * 0.5 + (s.worldY - state.camY) * state.zoom;
             const r = s.radius * Math.max(0.75, Math.min(1.15, Math.sqrt(state.zoom))) + 10;
-            if (Math.hypot(cx - sx, cy - sy) <= r) {
+            if (Math.hypot(cx - sx, cy - (sy - 14)) <= r) {
               state.activeMapChipId = state.activeMapChipId === s.id ? null : s.id;
               return;
             }
@@ -2516,6 +2540,7 @@
                 const coords = [pos.coords.latitude, pos.coords.longitude];
                 state.userLatLng = coords;
                 state.hasRealLocation = true;
+                state.gpsAccuracy = pos.coords.accuracy;
                 state.flow.originLatLng = [...coords];
                 setAnchor(coords, 'Localização atual carregada');
               },
